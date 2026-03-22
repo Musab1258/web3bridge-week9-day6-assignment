@@ -1,6 +1,5 @@
 // ─── Paste your deployed contract address here ───────────────────────────────
-export const CONTRACT_ADDRESS =
-  (import.meta.env.VITE_CONTRACT_ADDRESS as string) || "0x0000000000000000000000000000000000000000";
+export const CONTRACT_ADDRESS = "0x03597014af0d951619bA520eecbA6A6FbdCF7f9c";
 
 export const CONTRACT_ABI = [
   // ── Read ──────────────────────────────────────────────────────────────────
@@ -31,4 +30,4 @@ export const CONTRACT_ABI = [
 ] as const;
 
 export const SEPOLIA_CHAIN_ID = 11155111;
-export const SUPPORTED_CHAIN_IDS = [SEPOLIA_CHAIN_ID, 31337]; // Sepolia + Hardhat local
+export const SUPPORTED_CHAIN_IDS = [4202]; // Lisk Sepolia
