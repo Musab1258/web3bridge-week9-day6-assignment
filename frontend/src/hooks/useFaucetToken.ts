@@ -42,7 +42,7 @@ function parseError(e: unknown): string {
 
 export function useFaucetToken(
   provider: ethers.BrowserProvider | null,
-  signer: ethers.JsonRpcSigner | null,
+  _signer: ethers.JsonRpcSigner | null,  // kept for API compat, we derive it ourselves
   account: string | null
 ) {
   const [stats, setStats]         = useState<TokenStats>(ZERO_STATS);
@@ -66,10 +66,11 @@ export function useFaucetToken(
     return new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
   }, [provider]);
 
-  const writeContract = useCallback(() => {
-    if (!signer) return null;
-    return new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
-  }, [signer]);
+  const writeContract = useCallback(async () => {
+    if (!provider) return null;
+    const s = await provider.getSigner();
+    return new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, s);
+  }, [provider]);
 
   const fetchStats = useCallback(async () => {
     const c = readContract();
@@ -129,7 +130,7 @@ export function useFaucetToken(
 
   // ── Write: requestToken ────────────────────────────────────────────────────
   const requestToken = useCallback(async () => {
-    const c = writeContract();
+    const c = await writeContract();
     if (!c) return;
     setLoading("requestToken");
     try {
@@ -147,7 +148,7 @@ export function useFaucetToken(
 
   // ── Write: mint ────────────────────────────────────────────────────────────
   const mint = useCallback(async (to: string, amount: string) => {
-    const c = writeContract();
+    const c = await writeContract();
     if (!c) return;
     setLoading("mint");
     try {
@@ -166,7 +167,7 @@ export function useFaucetToken(
 
   // ── Write: transfer ────────────────────────────────────────────────────────
   const transfer = useCallback(async (to: string, amount: string) => {
-    const c = writeContract();
+    const c = await writeContract();
     if (!c) return;
     setLoading("transfer");
     try {
@@ -185,7 +186,7 @@ export function useFaucetToken(
 
   // ── Write: approve ────────────────────────────────────────────────────────
   const approve = useCallback(async (spender: string, amount: string) => {
-    const c = writeContract();
+    const c = await writeContract();
     if (!c) return;
     setLoading("approve");
     try {

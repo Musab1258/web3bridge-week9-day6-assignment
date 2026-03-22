@@ -7,13 +7,13 @@ export interface TokenStats {
   remainingSupply: string;
   requestAmount: string;
   owner: string;
-  cooldown: string; // seconds as string
+  cooldown: string;
 }
 
 export interface UserInfo {
   balance: string;
-  cooldownRemaining: number; // seconds
-  nextRequestTime: number;   // unix timestamp, 0 = can request
+  cooldownRemaining: number;
+  nextRequestTime: number;
   allowance: string;
 }
 
@@ -24,14 +24,18 @@ export type TxStatus = {
 
 export type WriteOp = "requestToken" | "mint" | "transfer" | "approve" | null;
 
-// Extend window for MetaMask
-declare global {
-  interface Window {
-    ethereum?: {
-      request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
-      on: (event: string, handler: (...args: unknown[]) => void) => void;
-      removeListener: (event: string, handler: (...args: unknown[]) => void) => void;
-      isMetaMask?: boolean;
-    };
-  }
+// ── EIP-1193 provider interface ───────────────────────────────────────────────
+export interface EIP1193Provider {
+  request(args: { method: string; params?: unknown[] }): Promise<unknown>;
+  on(event: string, handler: (...args: unknown[]) => void): void;
+  removeListener(event: string, handler: (...args: unknown[]) => void): void;
+  isMetaMask?: boolean;
+  isCoinbaseWallet?: boolean;
+  isBraveWallet?: boolean;
+  // EIP-6963 / multi-wallet
+  providers?: EIP1193Provider[];
 }
+
+// Note: window.ethereum is declared by @reown/appkit-polyfills as
+// Record<string, unknown>. We keep our richer type in a local variable
+// rather than re-declaring on Window to avoid the type conflict.

@@ -1,88 +1,66 @@
-import { useState, useCallback, useEffect } from "react";
+/**
+ * useWallet — powered by Reown AppKit.
+ *
+ * AppKit handles wallet detection, WalletConnect QR codes, mobile wallets,
+ * multi-wallet EIP-6963 discovery, and account/chain change events.
+ *
+ * Public interface is kept identical so all other files remain unchanged.
+ */
+import { useCallback } from "react";
+import {
+  useAppKitAccount,
+  useAppKitNetwork,
+  useAppKitProvider,
+  useDisconnect,
+  useAppKit,
+} from "@reown/appkit/react";
 import { ethers } from "ethers";
 import { SUPPORTED_CHAIN_IDS } from "../config/contract";
-
-interface WalletState {
-  account: string | null;
-  provider: ethers.BrowserProvider | null;
-  signer: ethers.JsonRpcSigner | null;
-  chainId: number | null;
-  isConnecting: boolean;
-  error: string | null;
-}
-
-const INITIAL: WalletState = {
-  account: null,
-  provider: null,
-  signer: null,
-  chainId: null,
-  isConnecting: false,
-  error: null,
-};
+import type { EIP1193Provider } from "../types";
 
 export function useWallet() {
-  const [state, setState] = useState<WalletState>(INITIAL);
+  // ── AppKit state ────────────────────────────────────────────────────────
+  const { address, isConnected, status } = useAppKitAccount();
+  const { chainId }                       = useAppKitNetwork();
+  const { walletProvider }               = useAppKitProvider<EIP1193Provider>("eip155");
+  const { disconnect: appKitDisconnect } = useDisconnect();
+  const { open }                         = useAppKit();
 
-  const setPartial = (partial: Partial<WalletState>) =>
-    setState((prev) => ({ ...prev, ...partial }));
+  // ── Derived values ──────────────────────────────────────────────────────
+  const account      = isConnected && address ? address : null;
+  const isConnecting = status === "connecting" || status === "reconnecting";
+  const chainIdNum   = chainId ? Number(chainId) : null;
 
-  const connect = useCallback(async () => {
-    if (!window.ethereum) {
-      setPartial({ error: "MetaMask not detected. Please install it to continue." });
-      return;
-    }
-    setPartial({ isConnecting: true, error: null });
-    try {
-      const provider = new ethers.BrowserProvider(window.ethereum);
-      await provider.send("eth_requestAccounts", []);
-      const signer  = await provider.getSigner();
-      const account = await signer.getAddress();
-      const network = await provider.getNetwork();
-      const chainId = Number(network.chainId);
-      setPartial({ provider, signer, account, chainId, isConnecting: false });
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Connection failed";
-      setPartial({ isConnecting: false, error: msg });
-    }
-  }, []);
+  // Wrap the AppKit EIP-1193 provider in an ethers BrowserProvider.
+  // A new instance is created each render but ethers handles this gracefully.
+  const provider =
+    walletProvider && isConnected
+      ? new ethers.BrowserProvider(walletProvider as ethers.Eip1193Provider)
+      : null;
 
-  const disconnect = useCallback(() => setState(INITIAL), []);
+  // useFaucetToken accepts an ethers.JsonRpcSigner | null.
+  // We pass `provider` in the signer slot and updated useFaucetToken to call
+  // provider.getSigner() itself — so this can stay null safely.
+  const signer = null as unknown as ethers.JsonRpcSigner | null;
 
-  // Reconnect on page load if already authorised
-  useEffect(() => {
-    if (!window.ethereum) return;
-    window.ethereum
-      .request({ method: "eth_accounts" })
-      .then(async (accounts) => {
-        const list = accounts as string[];
-        if (list.length === 0) return;
-        const provider = new ethers.BrowserProvider(window.ethereum!);
-        const signer   = await provider.getSigner();
-        const network  = await provider.getNetwork();
-        setPartial({ provider, signer, account: list[0], chainId: Number(network.chainId) });
-      })
-      .catch(() => {});
-  }, []);
+  // ── Actions ────────────────────────────────────────────────────────────
+  const connect    = useCallback(() => { open({ view: "Connect" }); }, [open]);
+  const disconnect = useCallback(() => { void appKitDisconnect(); }, [appKitDisconnect]);
 
-  // Listen for account / chain changes
-  useEffect(() => {
-    if (!window.ethereum) return;
-    const onAccounts = (accounts: unknown) => {
-      const list = accounts as string[];
-      if (list.length === 0) disconnect();
-      else setPartial({ account: list[0] });
-    };
-    const onChain = () => window.location.reload();
-    window.ethereum.on("accountsChanged", onAccounts);
-    window.ethereum.on("chainChanged", onChain);
-    return () => {
-      window.ethereum?.removeListener("accountsChanged", onAccounts);
-      window.ethereum?.removeListener("chainChanged", onChain);
-    };
-  }, [disconnect]);
-
+  // ── Flags ──────────────────────────────────────────────────────────────
   const isWrongNetwork =
-    state.chainId !== null && !SUPPORTED_CHAIN_IDS.includes(state.chainId);
+    chainIdNum !== null && !SUPPORTED_CHAIN_IDS.includes(chainIdNum);
 
-  return { ...state, connect, disconnect, isWrongNetwork };
+  return {
+    account,
+    provider,
+    signer,
+    chainId:        chainIdNum,
+    isConnecting,
+    error:          null,   // AppKit surfaces errors in its own modal UI
+    hasWallet:      true,   // AppKit always provides a path (WalletConnect fallback)
+    connect,
+    disconnect,
+    isWrongNetwork,
+  };
 }

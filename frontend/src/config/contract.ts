@@ -1,8 +1,10 @@
-// ─── Paste your deployed contract address here ───────────────────────────────
-export const CONTRACT_ADDRESS = "0x03597014af0d951619bA520eecbA6A6FbdCF7f9c";
+// ─── Paste your deployed contract address here, or set via VITE_CONTRACT_ADDRESS ──
+export const CONTRACT_ADDRESS =
+  (import.meta.env.VITE_CONTRACT_ADDRESS as string) ||
+  "0x03597014af0d951619bA520eecbA6A6FbdCF7f9c";
 
 export const CONTRACT_ABI = [
-  // ── Read ──────────────────────────────────────────────────────────────────
+  // Read
   "function name() view returns (string)",
   "function symbol() view returns (string)",
   "function decimals() view returns (uint8)",
@@ -16,18 +18,19 @@ export const CONTRACT_ABI = [
   "function nextRequestTime(address account) view returns (uint256)",
   "function cooldownRemaining(address account) view returns (uint256)",
   "function owner() view returns (address)",
-  // ── Write ─────────────────────────────────────────────────────────────────
+  // Write
   "function requestToken()",
   "function mint(address to, uint256 amount)",
   "function transfer(address to, uint256 amount) returns (bool)",
   "function approve(address spender, uint256 amount) returns (bool)",
   "function transferFrom(address from, address to, uint256 amount) returns (bool)",
-  // ── Events ────────────────────────────────────────────────────────────────
+  // Events
   "event TokensRequested(address indexed requester, uint256 amount, uint256 timestamp)",
   "event TokensMinted(address indexed to, uint256 amount)",
   "event Transfer(address indexed from, address indexed to, uint256 value)",
   "event Approval(address indexed owner, address indexed spender, uint256 value)",
 ] as const;
 
-export const SEPOLIA_CHAIN_ID = 11155111;
-export const SUPPORTED_CHAIN_IDS = [4202]; // Lisk Sepolia
+// Lisk Sepolia = 4202
+// Add more chain IDs here if you deploy to other networks
+export const SUPPORTED_CHAIN_IDS = [4202];
