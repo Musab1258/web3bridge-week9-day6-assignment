@@ -1,0 +1,18 @@
+node_modules/
+.env
+deployed-address.json
+
+# Hardhat
+cache/
+artifacts/
+typechain-types/
+dist/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+
+# Misc
+.DS_Store
+*.log
